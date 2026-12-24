@@ -24,12 +24,11 @@ const (
 	githubRepository = "jerryt92/wol-spk"
 	githubReleaseAPI = "https://api.github.com/repos/" + githubRepository + "/releases/latest"
 	packageName      = "WOLManager"
-	packageArch      = "x86_64"
 )
 
-// packageVersion is set by the SPK build through -ldflags. Keeping a dev
-// default makes the local development server usable without packaging first.
+// The SPK build sets the version and release asset suffix through -ldflags.
 var packageVersion = "dev"
+var packageArch = "x86_64"
 
 //go:embed page.html
 var pageHTML string

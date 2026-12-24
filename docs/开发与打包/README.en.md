@@ -72,6 +72,7 @@ Output:
 
 ```text
 build/<package>-<version>-x86_64.spk
+build/<package>-<version>-aarch64.spk
 ```
 
 ## GitHub Release
@@ -99,10 +100,10 @@ The workflow automatically:
 - Sets up Go
 - Runs `go test ./...`
 - Runs `./build.sh`
-- Verifies `build/<package>-<version>-x86_64.spk`
+- Checks the DSM architecture and Go binary in each SPK
 - Verifies that the release tag equals `v` plus the `synology/INFO` version
 - Creates a GitHub Release
-- Uploads the SPK as a release asset
+- Uploads both SPKs as release assets
 
 The package name and version are maintained only in `synology/INFO`:
 

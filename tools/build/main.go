@@ -11,6 +11,16 @@ import (
 )
 
 var dsmPackageVersionPattern = regexp.MustCompile(`^[0-9]+(?:[._-][0-9]+)*$`)
+var archField = regexp.MustCompile(`(?m)^arch="[^"]+"\r?$`)
+
+type buildTarget struct {
+	goArch, assetArch, dsmArch string
+}
+
+var targets = []buildTarget{
+	{goArch: "amd64", assetArch: "x86_64", dsmArch: "x86_64"},
+	{goArch: "arm64", assetArch: "aarch64", dsmArch: "armv8"},
+}
 
 func main() {
 	root, err := os.Getwd()
@@ -26,7 +36,6 @@ func main() {
 	stageDir := filepath.Join(buildDir, "stage")
 	targetDir := filepath.Join(stageDir, "target")
 	spkDir := filepath.Join(buildDir, "spk")
-	spkPath := filepath.Join(buildDir, fmt.Sprintf("%s-%s-x86_64.spk", packageName, version))
 
 	if err := os.RemoveAll(buildDir); err != nil {
 		fatal(err)
@@ -41,14 +50,34 @@ func main() {
 		}
 	}
 
-	fmt.Println("Building Go binary...")
 	run(root, nil, "go", "run", "./tools/i18ngen")
 	run(root, nil, "go", "run", "./tools/icongen")
-	run(root, reproducibleGoEnv(),
-		"go", "build", "-trimpath", "-mod=readonly", "-buildvcs=false", "-ldflags=-s -w -buildid=wolmanager -X main.packageVersion="+version, "-o", filepath.Join(targetDir, "bin", "wolmanager"), "./cmd/wolmanager")
 
 	fmt.Println("Preparing DSM package payload...")
 	must(copyDir(filepath.Join(root, "synology", "ui"), filepath.Join(targetDir, "ui")))
+	must(copyFile(filepath.Join(root, "synology", "PACKAGE_ICON.PNG"), filepath.Join(spkDir, "PACKAGE_ICON.PNG")))
+	must(copyFile(filepath.Join(root, "synology", "PACKAGE_ICON_256.PNG"), filepath.Join(spkDir, "PACKAGE_ICON_256.PNG")))
+	must(copyFile(filepath.Join(root, "synology", "conf", "privilege"), filepath.Join(spkDir, "conf", "privilege")))
+	must(copyDir(filepath.Join(root, "synology", "scripts"), filepath.Join(spkDir, "scripts")))
+
+	info, err := os.ReadFile(filepath.Join(root, "synology", "INFO"))
+	must(err)
+	if !archField.Match(info) {
+		fatal(fmt.Errorf("missing arch in synology/INFO"))
+	}
+	for _, target := range targets {
+		spkPath := filepath.Join(buildDir, fmt.Sprintf("%s-%s-%s.spk", packageName, version, target.assetArch))
+		metadata := archField.ReplaceAll(info, []byte(`arch="`+target.dsmArch+`"`))
+		must(os.WriteFile(filepath.Join(spkDir, "INFO"), metadata, 0644))
+		fmt.Printf("Building linux/%s...\n", target.goArch)
+		ldflags := "-s -w -buildid=wolmanager -X main.packageVersion=" + version + " -X main.packageArch=" + target.assetArch
+		run(root, reproducibleGoEnv(target.goArch),
+			"go", "build", "-trimpath", "-mod=readonly", "-buildvcs=false", "-ldflags="+ldflags, "-o", filepath.Join(targetDir, "bin", "wolmanager"), "./cmd/wolmanager")
+		packSPK(root, targetDir, spkDir, spkPath)
+	}
+}
+
+func packSPK(root, targetDir, spkDir, spkPath string) {
 	run(root, nil, "go", "run", "./tools/tarpack",
 		"-source", targetDir,
 		"-output", filepath.Join(spkDir, "package.tgz"),
@@ -60,11 +89,6 @@ func main() {
 		"-normalize-lf", "ui/wolmanager.js",
 		"-normalize-lf", "ui/images/icon.svg",
 	)
-	must(copyFile(filepath.Join(root, "synology", "PACKAGE_ICON.PNG"), filepath.Join(spkDir, "PACKAGE_ICON.PNG")))
-	must(copyFile(filepath.Join(root, "synology", "PACKAGE_ICON_256.PNG"), filepath.Join(spkDir, "PACKAGE_ICON_256.PNG")))
-	must(copyFile(filepath.Join(root, "synology", "INFO"), filepath.Join(spkDir, "INFO")))
-	must(copyFile(filepath.Join(root, "synology", "conf", "privilege"), filepath.Join(spkDir, "conf", "privilege")))
-	must(copyDir(filepath.Join(root, "synology", "scripts"), filepath.Join(spkDir, "scripts")))
 	run(root, nil, "go", "run", "./tools/tarpack",
 		"-source", spkDir,
 		"-output", spkPath,
@@ -103,16 +127,17 @@ func packageMetadata(path string) (string, string, error) {
 		return "", "", fmt.Errorf("failed to read package metadata from %s", path)
 	}
 	if !dsmPackageVersionPattern.MatchString(version) {
-		return "", "", fmt.Errorf("invalid DSM package version %q in %s: use numeric components separated by dots, underscores, or hyphens, for example 1.0.2", version, path)
+		return "", "", fmt.Errorf("invalid DSM package version %q in %s: use numeric components separated by dots, underscores, or hyphens", version, path)
 	}
 	return packageName, version, nil
 }
 
-func reproducibleGoEnv() map[string]string {
+func reproducibleGoEnv(goArch string) map[string]string {
 	return map[string]string{
 		"CGO_ENABLED":       "0",
-		"GOARCH":            "amd64",
+		"GOARCH":            goArch,
 		"GOAMD64":           "v1",
+		"GOARM64":           "v8.0",
 		"GOENV":             "off",
 		"GOEXPERIMENT":      "",
 		"GOFLAGS":           "",

@@ -72,6 +72,7 @@ Windows PowerShell：
 
 ```text
 build/<package>-<version>-x86_64.spk
+build/<package>-<version>-aarch64.spk
 ```
 
 ## GitHub Release
@@ -99,7 +100,7 @@ git push origin v<version>
 - 安装 Go
 - 运行 `go test ./...`
 - 执行 `./build.sh`
-- 校验 `build/<package>-<version>-x86_64.spk`
+- 校验两个 SPK 的 DSM 架构字段和包内 Go 程序的目标架构
 - 校验 Release 标签必须等于 `v` + `synology/INFO` 版本号
 - 创建 GitHub Release
 - 上传 SPK 到 Release 附件

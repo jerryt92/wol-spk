@@ -15,7 +15,7 @@ permissions:
 
 jobs:
   release:
-    name: Build and publish SPK
+    name: Build and publish x86_64 and AArch64 SPKs
     runs-on: ubuntu-latest
 
     steps:
@@ -39,8 +39,7 @@ jobs:
             exit 1
           fi
           echo "version=${version}" >> "${GITHUB_OUTPUT}"
-          echo "package=${package}" >> "${GITHUB_OUTPUT}"
-          echo "spk=${package}-${version}-x86_64.spk" >> "${GITHUB_OUTPUT}"
+          echo "prefix=${package}-${version}" >> "${GITHUB_OUTPUT}"
           if [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" ]]; then
             tag="${{ inputs.tag }}"
           else
@@ -56,20 +55,35 @@ jobs:
       - name: Test
         run: go test ./...
 
-      - name: Build SPK
+      - name: Build both SPKs
         run: ./build.sh
 
-      - name: Verify artifact
+      - name: Verify SPK metadata and binaries
         shell: bash
+        env:
+          PREFIX: ${{ steps.meta.outputs.prefix }}
         run: |
-          test -f "build/${{ steps.meta.outputs.spk }}"
-          tar -tf "build/${{ steps.meta.outputs.spk }}" >/dev/null
+          verify_spk() {
+            local spk="build/${PREFIX}-$1.spk"
+            tar -xOf "$spk" INFO | grep -Fx "arch=\"$2\""
+            tar -xOf "$spk" package.tgz | tar -xzOf - bin/wolmanager > "$RUNNER_TEMP/wolmanager"
+            go version -m "$RUNNER_TEMP/wolmanager" | grep -F "GOARCH=$3"
+          }
+          verify_spk x86_64 x86_64 amd64
+          verify_spk aarch64 armv8 arm64
 
-      - name: Upload workflow artifact
+      - name: Upload x86_64 workflow artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ steps.meta.outputs.spk }}
-          path: build/${{ steps.meta.outputs.spk }}
+          name: ${{ steps.meta.outputs.prefix }}-x86_64.spk
+          path: build/${{ steps.meta.outputs.prefix }}-x86_64.spk
+          if-no-files-found: error
+
+      - name: Upload AArch64 workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.meta.outputs.prefix }}-aarch64.spk
+          path: build/${{ steps.meta.outputs.prefix }}-aarch64.spk
           if-no-files-found: error
 
       - name: Publish GitHub Release
@@ -77,5 +91,8 @@ jobs:
         with:
           name: WOL Manager ${{ steps.meta.outputs.version }}
           tag_name: ${{ steps.meta.outputs.tag }}
-          files: build/${{ steps.meta.outputs.spk }}
+          files: |
+            build/${{ steps.meta.outputs.prefix }}-x86_64.spk
+            build/${{ steps.meta.outputs.prefix }}-aarch64.spk
+          fail_on_unmatched_files: true
           generate_release_notes: true
