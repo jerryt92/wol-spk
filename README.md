@@ -23,11 +23,12 @@ Documents are organized by feature:
 ./build.sh
 ```
 
-Each build produces both packages.
+Each build produces three packages. For DS218j (Armada 38x), use the ARMv7 package.
 
 ```text
 build/<package>-<version>-x86_64.spk
 build/<package>-<version>-aarch64.spk
+build/<package>-<version>-armv7.spk
 ```
 
 `<package>` 和 `<version>` 均从 [`synology/INFO`](synology/INFO) 读取。Windows 可在 PowerShell 中运行 `./build.ps1`。

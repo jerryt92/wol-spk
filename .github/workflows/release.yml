@@ -15,7 +15,7 @@ permissions:
 
 jobs:
   release:
-    name: Build and publish x86_64 and AArch64 SPKs
+    name: Build and publish x86_64, AArch64 and ARMv7 SPKs
     runs-on: ubuntu-latest
 
     steps:
@@ -55,7 +55,7 @@ jobs:
       - name: Test
         run: go test ./...
 
-      - name: Build both SPKs
+      - name: Build SPKs
         run: ./build.sh
 
       - name: Verify SPK metadata and binaries
@@ -67,10 +67,14 @@ jobs:
             local spk="build/${PREFIX}-$1.spk"
             tar -xOf "$spk" INFO | grep -Fx "arch=\"$2\""
             tar -xOf "$spk" package.tgz | tar -xzOf - bin/wolmanager > "$RUNNER_TEMP/wolmanager"
-            go version -m "$RUNNER_TEMP/wolmanager" | grep -F "GOARCH=$3"
+            go version -m "$RUNNER_TEMP/wolmanager" | grep -E "GOARCH=$3$"
+            if [[ "$3" == arm ]]; then
+              go version -m "$RUNNER_TEMP/wolmanager" | grep -E 'GOARM=7(,hardfloat)?$'
+            fi
           }
           verify_spk x86_64 x86_64 amd64
           verify_spk aarch64 armv8 arm64
+          verify_spk armv7 "armv7 armada38x" arm
 
       - name: Upload x86_64 workflow artifact
         uses: actions/upload-artifact@v4
@@ -86,6 +90,13 @@ jobs:
           path: build/${{ steps.meta.outputs.prefix }}-aarch64.spk
           if-no-files-found: error
 
+      - name: Upload ARMv7 workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.meta.outputs.prefix }}-armv7.spk
+          path: build/${{ steps.meta.outputs.prefix }}-armv7.spk
+          if-no-files-found: error
+
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
@@ -94,5 +105,6 @@ jobs:
           files: |
             build/${{ steps.meta.outputs.prefix }}-x86_64.spk
             build/${{ steps.meta.outputs.prefix }}-aarch64.spk
+            build/${{ steps.meta.outputs.prefix }}-armv7.spk
           fail_on_unmatched_files: true
           generate_release_notes: true

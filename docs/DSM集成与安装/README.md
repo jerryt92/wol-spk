@@ -10,7 +10,7 @@ WOL Manager 是 DSM 7 原生 SPK 套件：
 
 - 不使用 Docker。
 - 不要求 NAS 额外安装 Python、Java、Node 或 npm。
-- 后端是 Go 编译出的 Linux 单文件，分别为 amd64 和 arm64 构建。
+- 后端是 Go 编译出的 Linux 单文件，分别为 amd64、arm64 和 ARMv7 构建。
 - DSM 通过 `dsmuidir="ui"` 将 UI 目录挂载到 `/webman/3rdparty/WOLManager/`。
 
 ## 兼容性
@@ -18,15 +18,16 @@ WOL Manager 是 DSM 7 原生 SPK 套件：
 | 项目 | 值 |
 |------|----|
 | DSM | 7.0 及以上 |
-| 架构 | `x86_64` / `armv8` (AArch64) |
-| 首版目标 | DS225+ 这类 Intel/AMD 64-bit 群晖设备 |
+| Intel / AMD 64 位 | `-x86_64.spk` |
+| ARM 64 位（`armv8`） | `-aarch64.spk` |
+| ARMv7 32 位（包括 DS218j 的 `armada38x`） | `-armv7.spk` |
 
 ## 安装
 
 1. 在开发机执行 `./build.sh`。
 2. 打开 DSM「套件中心」。
 3. 选择「手动安装」。
-4. 在 `build/` 中选择与 NAS 架构匹配的套件。Intel/AMD 64 位机型选 `-x86_64.spk`，ARM 64 位（DSM `armv8`）机型选 `-aarch64.spk`。
+4. 按上表在 `build/` 中选择与 NAS 架构匹配的套件。
 5. 安装完成后，从 DSM 主菜单打开 WOL Manager。
 
 ## 检查 GitHub 更新
@@ -35,8 +36,8 @@ WOL Manager 是 DSM 7 原生 SPK 套件：
 
 发布新版本时请同时满足：
 
-- 标签必须是 `v<version>`，例如 `v1.0.3`。
-- Release 附件必须包含 `WOLManager-<version>-x86_64.spk` 和 `WOLManager-<version>-aarch64.spk`。
+- 标签必须是 `v<version>`，例如 `v1.0.5`。
+- Release 附件必须包含 `WOLManager-<version>-x86_64.spk`、`WOLManager-<version>-aarch64.spk` 和 `WOLManager-<version>-armv7.spk`。
 
 应用仅检查和下载更新，不会自行覆盖已运行的套件。
 

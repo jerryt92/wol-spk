@@ -20,6 +20,7 @@ type buildTarget struct {
 var targets = []buildTarget{
 	{goArch: "amd64", assetArch: "x86_64", dsmArch: "x86_64"},
 	{goArch: "arm64", assetArch: "aarch64", dsmArch: "armv8"},
+	{goArch: "arm", assetArch: "armv7", dsmArch: "armv7 armada38x"},
 }
 
 func main() {
@@ -137,6 +138,7 @@ func reproducibleGoEnv(goArch string) map[string]string {
 		"CGO_ENABLED":       "0",
 		"GOARCH":            goArch,
 		"GOAMD64":           "v1",
+		"GOARM":             "7",
 		"GOARM64":           "v8.0",
 		"GOENV":             "off",
 		"GOEXPERIMENT":      "",

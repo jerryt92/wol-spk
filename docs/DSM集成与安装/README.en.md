@@ -10,7 +10,7 @@ WOL Manager is a native DSM 7 SPK package:
 
 - No Docker.
 - No Python, Java, Node, or npm required on the NAS.
-- The backend is a single Go binary built for Linux amd64 or arm64.
+- The backend is a single Go binary built for Linux amd64, arm64, or ARMv7.
 - DSM links the UI directory to `/webman/3rdparty/WOLManager/` through `dsmuidir="ui"`.
 
 ## Compatibility
@@ -18,15 +18,16 @@ WOL Manager is a native DSM 7 SPK package:
 | Item | Value |
 |------|-------|
 | DSM | 7.0 or later |
-| Architecture | `x86_64` / `armv8` (AArch64) |
-| Initial target | Intel/AMD 64-bit Synology devices such as DS225+ |
+| 64-bit Intel / AMD | `-x86_64.spk` |
+| 64-bit ARM (`armv8`) | `-aarch64.spk` |
+| 32-bit ARMv7 (including DS218j, `armada38x`) | `-armv7.spk` |
 
 ## Installation
 
 1. Run `./build.sh` on the build machine.
 2. Open DSM Package Center.
 3. Choose Manual Install.
-4. In `build/`, select the file ending in `-x86_64.spk` for 64-bit Intel/AMD devices or `-aarch64.spk` for 64-bit ARM devices (DSM `armv8`).
+4. Use the table above to select the matching file in `build/`.
 5. Open WOL Manager from the DSM main menu after installation.
 
 ## Checking GitHub updates
@@ -35,8 +36,8 @@ The **Check for Updates** button in the upper-right corner reads the latest stab
 
 Each release must meet both requirements:
 
-- Its tag is `v<version>`, for example `v1.0.3`.
-- Its assets include `WOLManager-<version>-x86_64.spk` and `WOLManager-<version>-aarch64.spk`.
+- Its tag is `v<version>`, for example `v1.0.5`.
+- Its assets include `WOLManager-<version>-x86_64.spk`, `WOLManager-<version>-aarch64.spk`, and `WOLManager-<version>-armv7.spk`.
 
 The app only checks for and downloads updates; it never replaces a running package itself.
 

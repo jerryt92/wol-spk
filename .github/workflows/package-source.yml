@@ -27,7 +27,11 @@ jobs:
                description: "Wake on LAN Manager for Synology DSM", maintainer: "jerryt92",
                arch: $arch, os_min_ver: "7.0-40000", silent_upgrade: "yes",
                url: ($base + "-" + $suffix + ".spk")};
-            {packages: [package("x86_64"; "x86_64"), package("armv8"; "aarch64")]}
+            {packages: [
+              package("x86_64"; "x86_64"),
+              package("armv8"; "aarch64"),
+              package("armv7 armada38x"; "armv7")
+            ]}
           ' > package-source/index.json
       - uses: actions/upload-pages-artifact@v3
         with:
